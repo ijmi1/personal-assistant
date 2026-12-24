@@ -13,7 +13,8 @@ COPY --from=web /web/dist ./frontend/dist
 RUN mvn -B -ntp -DskipTests package
 
 FROM eclipse-temurin:21-jre-alpine
-RUN apk add --no-cache curl fontconfig font-dejavu \
+RUN apk upgrade --no-cache \
+    && apk add --no-cache curl fontconfig font-dejavu \
     && addgroup -S -g 10001 assistant \
     && adduser -S -D -u 10001 -G assistant assistant
 WORKDIR /app

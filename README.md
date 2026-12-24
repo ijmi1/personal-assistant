@@ -1,70 +1,66 @@
 # 个人学习助手
 
-把 Markdown 和 PDF 放进资料目录，用自己的话提问，点开引用核对原文，在电脑和手机上接着读。接入个人邮箱后，可以选中来信拟回复，修改并确认后发送。
+## 项目介绍
 
-当前 MVP 面向一名用户、一个资料目录和一个可选邮箱。索引和拟稿会把资料片段或部分邮件历史提交给配置的模型服务。首次试用建议选一份可交给该服务处理的笔记。
+个人学习助手是一款可以部署在自己电脑上的学习工具。它会自动读取你指定的笔记和教材，你可以在浏览器里一边提问，一边核对原文。
 
-## Docker Compose 启动
+- **用自己的话提问**，助手从 Markdown 笔记和 PDF 里找答案。点「查看引用」就能翻到对应的段落或页码。
+- **换台设备接着读**，电脑上保存的进度在手机上也能用。临时查看引用不会改掉书签。
+- **根据来信和笔记起草回复**，你可以修改或放弃草稿，确认后才会发信。
 
-准备 Docker Compose v2.24 或更新版本。在项目根目录执行以下 PowerShell 命令。已有 `.env` 时直接编辑原文件。
+目前支持一个用户、一个资料文件夹和一个可选邮箱。
 
-```powershell
-if (-not (Test-Path -LiteralPath .env)) { Copy-Item -LiteralPath .env.example -Destination .env }
-```
+## 第一次运行
 
-打开 `.env`，先填好以下四项。其余选项见[环境变量示例](.env.example)。
+准备 Docker（Compose v2.24 以上）和模型 API 密钥。下面以 Windows 为例，也可以[直接运行 JAR](docs/开发指南.md#直接运行-jar)。
 
-| 变量 | 填写内容 |
+**建议先用[示例笔记](examples/notes/滑动窗口.md)试一遍。** 同步资料时，助手就会把文字片段发给模型服务。写回复时，模型还会收到部分邮件往来。
+
+### 1. 填好四项设置
+
+在 `compose.yaml` 所在的文件夹里复制 [.env.example](.env.example)，把副本改名为 `.env`，填好下面四项。已有配置请先看[升级说明](docs/生产运维.md#已有部署怎么升级)。
+
+| 在 `.env` 里找到 | 怎么填 |
 |---|---|
-| `ASSISTANT_PASSWORD` | 登录口令，至少 12 个字符，含大小写字母、数字和符号，最多 72 个 UTF-8 字节 |
-| `ASSISTANT_DB_PASSWORD` | PostgreSQL 密码。已有数据库卷时应与原库一致 |
-| `ASSISTANT_MODEL_KEY` | 模型密钥。使用其他兼容服务时同时核对地址、对话模型与嵌入模型名 |
-| `ASSISTANT_DOCUMENTS_DIR` | 已存在且容器可读的宿主机资料目录，例如 `D:/学习资料` |
+| `ASSISTANT_PASSWORD` | 自己设置的网页登录密码。至少 12 个字符，含大小写字母、数字和符号，最多 72 个 UTF-8 字节。 |
+| `ASSISTANT_DB_PASSWORD` | 另设一个密码给数据库用。 |
+| `ASSISTANT_MODEL_KEY` | 模型服务商提供的 API 密钥。 |
+| `ASSISTANT_DOCUMENTS_DIR` | 把原来的路径换成 `./examples/notes`。 |
 
-已有部署先核对 `COMPOSE_PROJECT_NAME` 与原项目名一致，避免切到其他数据库卷。保存配置后执行以下命令。
+默认使用 OpenAI。[其他兼容服务](docs/开发指南.md#换用其他模型服务)需要同时支持嵌入和对话。
+
+### 2. 启动并登录
+
+在这个文件夹里用 PowerShell 启动助手。
 
 ```powershell
-docker compose up -d --build
-docker compose ps
+docker compose up -d --build --wait
 ```
 
-Compose 启动 PostgreSQL 和应用，应用自动迁移并同步资料。就绪后打开[本机网页](http://127.0.0.1:8080)，默认用户名 `learner`。若修改了端口，使用 `ASSISTANT_PORT` 对应的地址。
+打开 <http://127.0.0.1:8080>，用 `learner` 和刚才设置的网页登录密码登录。
 
-## 第一次使用
+### 3. 试着问一个问题
 
-1. 在资料目录放入一篇 UTF-8 Markdown 笔记。进入「资料库」，等待自动同步或点「同步资料」。状态变为「可检索」后，到「问我的资料」提问。
-2. 打开回答里的引用核对原文。需要记住阅读位置时，从「资料库」点「继续阅读」，等页面提示进度已保存。查看引用不会改写书签。
-3. 邮箱按需[单独配置](docs/邮箱配置.md)。收信后选中来信，点「拟回复」。保留草稿不会发信。确认后到「任务记录」里的「发送记录」查看结果。
+1. 在「资料库」找到 `滑动窗口.md`，等它显示「可检索」。如果列表是空的，点「同步资料」，完成后点「返回资料库」。
+2. 在「问我的资料」输入“滑动窗口里，为什么只移走一个数可能还不够？”，点「提问」。
+3. 等任务完成，点「打开回答」→「查看引用」。笔记里有个例子，3、2、4 加起来是 9，移走 3 后还剩 6，仍然超过上限 5。
 
-## 直接运行 JAR
+## 日常使用
 
-按[构建与启动步骤](docs/开发指南.md#直接运行-jar)准备依赖并设置进程环境变量。JAR 用 `ASSISTANT_DOCUMENTS` 指定资料目录。
+把 `.env` 中的 `ASSISTANT_DOCUMENTS_DIR` 改成自己的资料文件夹，例如 `D:/学习资料`。文件夹要事先建好。保存后运行 `docker compose up -d --force-recreate app`，以后增删笔记会自动同步。
 
-## 手机访问和常见问题
-
-- 手机和电脑使用同一个 HTTPS 地址。通过反向代理转发到应用，将 `ASSISTANT_SECURE_COOKIE` 设为 `true`。代理需覆盖转发头，配置见[生产运维](docs/生产运维.md#访问与凭据)。
-- 仅在本机 HTTP 下使用 `ASSISTANT_SECURE_COOKIE=false`。登录失败先检查用户名、口令及访问协议。
-- 页面打不开时检查 [就绪探针](http://127.0.0.1:8080/actuator/health/readiness) 和 `docker compose logs app`。模型或邮箱异常时到「任务记录」选择「全部任务」，查看失败原因和资料状态。
-- 发送结果待核对时暂停重发，按[核对步骤](docs/生产运维.md#发送待核对)处理。
-
-## 架构
-
-```mermaid
-flowchart LR
-    Web["Vue 网页"] -->|REST /api/v1| App["Spring Boot"]
-    App --> DB["PostgreSQL + pgvector"]
-    App --> Docs["Markdown / PDF 目录"]
-    App --> Model["模型 API"]
-    App --> Mail["IMAP / SMTP"]
-```
+- **文件能读却搜不到？** Markdown 要存成 UTF-8。扫描版 PDF 如果只有图片，目前只能阅读。
+- **手机怎么接着读？** 先[配置 HTTPS 访问](docs/生产运维.md#访问与凭据)。在电脑上点「保存阅读位置」，再用手机登录同一网址，从「资料库」点「继续阅读」。
+- **怎么回邮件？** [接入邮箱](docs/邮箱配置.md)后，打开来信，点「拟回复」。如果显示「发送结果待核对」，[先查记录](docs/生产运维.md#发送待核对)，别急着重发。
+- **同步失败？** 在「任务记录」里选「全部任务」，点开失败的那一条。网页也打不开时，按[这几步排查](docs/生产运维.md#检查服务)。
 
 ## 项目文档
 
-| 阅读目的 | 入口 |
+| 想了解什么 | 从这里看 |
 |---|---|
-| 理解产品目标与当前实现 | [MVP 需求](个人学习助手-MVP需求文档.md) · [开发设计](docs/MVP开发设计.md) |
-| 接入 API | [任务与 HTTP](docs/api/tasks.md) · [资料与阅读](docs/api/knowledge.md) · [邮箱与发送](docs/api/mail.md) |
-| 查验收证据和缺口 | [接口索引与验收矩阵](docs/接口与验收.md) · [需求与入口映射](docs/requirements-map.yaml) · [K02 本地检索评测](docs/K02检索评测.md) |
-| 参与开发与运行测试 | [开发指南](docs/开发指南.md) · [工程约束](AGENTS.md) |
-| 部署和故障处理 | [邮箱配置](docs/邮箱配置.md) · [生产运维、备份与恢复](docs/生产运维.md) |
-| 查阅背景与候选方案 | [早期产品调研](personal-learning-agent-research.md) · [演进设想](docs/演进设想.md)。两份均为讨论稿。 |
+| 功能和原理 | [需求](个人学习助手-MVP需求文档.md) · [架构图与开发设计](docs/MVP开发设计.md) |
+| 怎么开发和测试 | [开发指南](docs/开发指南.md) · [工程约定](AGENTS.md) · [需求对应的代码](docs/requirements-map.yaml) |
+| 怎么调用接口 | [登录与后台任务](docs/api/tasks.md) · [资料与阅读](docs/api/knowledge.md) · [邮件与草稿](docs/api/mail.md) |
+| 哪些场景有测试 | [测试覆盖与待测项](docs/接口与验收.md) · [检索效果对比](docs/K02检索评测.md) |
+| 怎么维护和备份 | [邮箱配置](docs/邮箱配置.md) · [部署、备份与恢复](docs/生产运维.md) |
+| 以后可能做什么 | [早期调研](personal-learning-agent-research.md) · [还在讨论的方案](docs/演进设想.md) |
