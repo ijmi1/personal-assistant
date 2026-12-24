@@ -62,17 +62,19 @@ public class ReadingPosition {
         if (doc.version() == null) {
             throw Problem.unavailable("原文暂时无法读取");
         }
-        var start = doc.kind().equals("PDF") ? new SourceFiles.Anchor(1, null, null)
-                : new SourceFiles.Anchor(null, null, 1);
         if (saved.isEmpty()) {
+            var start = doc.kind().equals("PDF") ? new SourceFiles.Anchor(1, null, null)
+                    : documents.sections(doc, doc.version()).getFirst().anchor();
             return new Bookmark(doc.version(), start, 0, 0, null);
         }
         var row = saved.get();
         if (row.version().equals(doc.version())) {
             return new Bookmark(doc.version(), db.read(row.anchor(), SourceFiles.Anchor.class), row.ratio(), row.revision(), null);
         }
-        var match = Passages.locate(documents.sections(doc, doc.version()), row.excerpt(), row.context());
+        var units = documents.sections(doc, doc.version());
+        var match = Passages.locate(units, row.excerpt(), row.context());
         if (match.anchor() == null) {
+            var start = doc.kind().equals("PDF") ? new SourceFiles.Anchor(1, null, null) : units.getFirst().anchor();
             return new Bookmark(doc.version(), start, 0, row.revision(), "资料已更新，原位置无法确定，请重新选择");
         }
         return new Bookmark(doc.version(), match.anchor(), row.ratio(), row.revision(), "资料已更新，已定位到当前版本");

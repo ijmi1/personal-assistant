@@ -101,3 +101,31 @@ test('K04 在桌面保存 PDF 页内位置，从手机查看引用后接着阅�
     await desktop.close()
   }
 })
+
+test('K04 核对 Markdown 引用后回到桌面保存的段落', async ({ page, browser, baseURL }) => {
+  const openNote = async (client: Page) => {
+    await client.getByRole('link', { name: '资料库', exact: true }).click()
+    await client.getByRole('article').filter({ hasText: '滑动窗口.md' }).getByRole('link', { name: '继续阅读' }).click()
+    return client.getByRole('article').filter({ hasText: '继续阅读的例题。' })
+  }
+  const desktop = await browser.newPage({ viewport: { width: 1280, height: 860 } })
+  try {
+    await login(desktop, baseURL ?? '')
+    const target = await openNote(desktop)
+    await target.evaluate(block => block.scrollIntoView({ block: 'start' }))
+    await desktop.getByRole('button', { name: '保存阅读位置' }).click()
+    await expect(desktop.getByText('进度已保存')).toBeVisible()
+  } finally {
+    await desktop.close()
+  }
+
+  await login(page, '/')
+  await page.getByLabel('你的问题').fill('while')
+  await page.getByRole('button', { name: /提问/ }).click()
+  await page.getByRole('link', { name: /打开回答/ }).click()
+  await page.getByRole('link', { name: /查看引用/ }).first().click()
+  await expect(page.locator('.source-hit')).toContainText('反复收缩左边界')
+  const resumed = await openNote(page)
+  await expect.poll(() => resumed.evaluate(block =>
+    Math.abs(block.offsetTop - block.parentElement!.scrollTop))).toBeLessThan(5)
+})

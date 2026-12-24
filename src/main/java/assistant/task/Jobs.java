@@ -5,6 +5,7 @@ import assistant.common.Store;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.github.kagkarlsson.scheduler.SchedulerClient;
 import com.github.kagkarlsson.scheduler.task.TaskDescriptor;
+import io.swagger.v3.oas.annotations.media.Schema;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -79,8 +80,15 @@ public class Jobs {
     public record JobSpec(String type, String input, String scope) {}
     public record Accepted(String taskId) {}
     public record Result(String type, String id) {}
-    public record TaskView(String id, String type, String step, String status, String resultType,
-                           String resultId, String error, OffsetDateTime updatedAt) {
+    public record TaskView(
+            String id,
+            @Schema(allowableValues = {"INDEX", "QUESTION", "MAIL", "DRAFT"}) String type,
+            @Schema(description = "展示用进度，任务重领后可能重新开始") String step,
+            @Schema(allowableValues = {"QUEUED", "RUNNING", "DONE", "FAILED"}) String status,
+            @Schema(description = "完成时的结果类型", allowableValues = {"documents", "answer", "threads", "draft"})
+            String resultType,
+            @Schema(description = "回答或草稿的 ID，资料同步与收信完成时为空") String resultId,
+            String error, OffsetDateTime updatedAt) {
         static TaskView from(TaskRow row) {
             return new TaskView(row.id, row.type, row.step, row.status, row.resultType, row.resultId,
                     row.error, row.updatedAt);

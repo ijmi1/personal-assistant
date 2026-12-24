@@ -1,0 +1,64 @@
+DT01	term	D02	写时复制在什么时候才需要新物理页？
+DT02	term	D04	统一加锁顺序破坏了死锁的哪个必要条件？
+DT03	term	D07	优先级继承如何缓解优先级反转？
+DT04	term	D09	硬链接的原文件名被删除还能读取吗？
+DT05	term	D11	增量备份恢复需要保留哪些文件？
+DT06	term	D14	反向代理替谁接收请求？
+DT07	term	D16	长轮询什么时候返回响应？
+DT08	term	D18	防抖什么时候执行回调？
+DT09	term	D20	事件委托为什么能处理新增的子元素？
+DT10	term	D22	虚拟列表如何减少页面节点？
+DT11	term	D24	灰度发布应该怎样逐步放量？
+DT12	term	D27	边界值分析怎样发现输入范围的错误？
+DI01	identifier	D29	If-None-Match 命中 ETag 时 GET 返回什么？
+DI02	identifier	D32	Cache-Control 的 no-store 和 no-cache 有什么区别？
+DI03	identifier	D33	Content-Disposition 怎么设置下载的文件名？
+DI04	identifier	D35	AbortController 怎样取消 fetch？
+DI05	identifier	D36	Promise.race 会取消其余任务吗？
+DI06	identifier	D37	Promise.allSettled 遇到一项失败会怎样？
+DI07	identifier	D40	IntersectionObserver 如何用于图片延迟加载？
+DI08	identifier	D41	box-sizing 为 border-box 时宽度怎么算？
+DI09	identifier	D43	enumerate 怎么从 1 编号？
+DI10	identifier	D44	Python zip 输入长度不一样会如何？
+DI11	identifier	D45	pathlib.Path.resolve 会处理符号链接吗？
+DI12	identifier	D48	Docker ENTRYPOINT 在执行形式下怎么接收附加参数？
+DR01	paraphrase	D02	派生子进程时不想立刻把整块内存抄一遍，能等到有人修改再分家吗？
+DR02	paraphrase	D04	两个工人各自拿着对方想要的资源，约定所有人都按相同次序申请为什么就不会互相卡住？
+DR03	paraphrase	D07	紧急工作被一件占着锁的小事拖住了，调度器能否先让这件小事加速做完？
+DR04	paraphrase	D09	同一份磁盘数据起了两个指向相同节点的名字，删掉一个会不会让另一个也打不开？
+DR05	paraphrase	D11	周日留了一份全量，之后每天只存当天相对前一天改过的部分。要还原到周四能跳过周二吗？
+DR06	paraphrase	D14	用户只访问统一入口，由入口按网址把流量送到不同的内部服务。这一层扮演什么角色？
+DR07	paraphrase	D16	浏览器发出请求后一直挂着等新消息，收到一次结果就要重新连接，这种通信方式叫什么？
+DR08	paraphrase	D18	搜索框打字很快时我只想查最后一次输入，停下来半秒再查，该用什么办法？
+DR09	paraphrase	D20	明天添加的按钮也要能点，又不想给每个按钮绑函数，能让外层统一管吗？
+DR10	paraphrase	D22	有十万条数据，把屏幕之外的大多数行都从界面上省掉以节约内存，这是什么思路？
+DR11	paraphrase	D24	改版怕影响所有人，先给百分之一的客户试用，指标没问题再加人，这是什么上线方式？
+DR12	paraphrase	D27	输入只允许一到十，想专门找出把包含上限写成不含上限的缺陷，应优先测哪几个位置？
+DR13	paraphrase	D29	浏览器已经有昨天的网页和版本标识，怎样让服务端在内容没变的情况下只告诉我继续用旧的？
+DR14	paraphrase	D32	一条指令禁止留存网页，另一条只要求每次使用前向服务器确认，分别叫什么？
+DR15	paraphrase	D33	用户点链接应该弹出保存提示而不直接预览，还希望预填一个名称，服务端应加什么响应头？
+DR16	paraphrase	D35	前端已经不需要这次网络查询的结果，如何用一个信号主动中止等待？后端做过的事会一并回退吗？
+DR17	paraphrase	D36	并行请求多个站点，谁先给出成功或错误就用谁，其余的还在跑吗？
+DR18	paraphrase	D37	一批异步请求里有些会报错，我仍想等大家都结束后逐个查看结果，该用哪个浏览器接口？
+DR19	paraphrase	D40	页面里的照片快滑到我眼前时才取回来，怎样知道哪些图片进入了可见范围？
+DR20	paraphrase	D41	给网页组件加了填充和边框以后，怎样让它仍然保持原先写好的总宽？
+DR21	paraphrase	D43	写循环时我想同时得到每个值和它的序号，并且不从零算起，怎么做？
+DR22	paraphrase	D44	把姓名清单与成绩清单逐个配成对，其中一个更短，多出来的项还会出现吗？
+DR23	paraphrase	D45	怎样得到文件真正指向的绝对位置，沿途把软链接和上级目录都展开？
+DR24	paraphrase	D48	容器每次都跑同一个二进制程序，只想在启动时给它不同的命令行选项，镜像里该怎么写？
+DN01	absent	-	金星的大气主要由什么组成？
+DN02	absent	-	长江从哪座山发源？
+DN03	absent	-	室内养薄荷一天应该浇几次水？
+DN04	absent	-	谁画了清明上河图？
+DN05	absent	-	篮球比赛每队同时上场几个人？
+DN06	absent	-	如何把华氏温度换算成摄氏度？
+DN07	absent	-	交响乐团里的双簧管属于什么乐器？
+DN08	absent	-	植物在没有光的时候也会呼吸吗？
+DN09	near_miss	-	写时复制最早是哪个操作系统引入的？
+DN10	near_miss	-	Linux 单个文件最多可以创建多少个硬链接？
+DN11	near_miss	-	反向代理中 Nginx 默认读取超时是多少秒？
+DN12	near_miss	-	防抖函数在 Lodash 里有哪些可选参数？
+DN13	near_miss	-	HTTP 的 Cache-Control 中 stale-if-error 允许什么行为？
+DN14	near_miss	-	IntersectionObserver 最早支持哪个版本的 Safari？
+DN15	near_miss	-	Python 的 zip 在哪个版本加入了 strict 参数？
+DN16	near_miss	-	Docker ENTRYPOINT 和 CMD 同时存在时如何覆盖默认命令？

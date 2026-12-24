@@ -20,6 +20,79 @@ import static org.assertj.core.api.Assertions.assertThat;
 class HardeningIT {
     @TempDir Path workspace;
 
+    @Test void describesSessionEndpointsAndCsrfInThePublicContract() throws Exception {
+        try (var host = new Acceptance(workspace)) {
+            var spec = JSON.readTree(host.api.web("/v3/api-docs").body());
+            var paths = spec.path("paths");
+            var login = paths.path("/api/v1/session/login").path("post");
+            var form = login.path("requestBody").path("content").path("application/x-www-form-urlencoded").path("schema");
+            assertThat(form.path("required")).extracting(JsonNode::asText).containsExactlyInAnyOrder("username", "password");
+            assertThat(login.path("responses").has("204")).isTrue();
+            assertThat(login.path("responses").has("401")).isTrue();
+            var logout = paths.path("/api/v1/session/logout").path("post");
+            assertThat(logout.path("responses").has("204")).isTrue();
+            var csrf = host.api.get("/session/csrf");
+            assertThat(spec.path("components").path("securitySchemes").path("csrf").path("name").asText())
+                    .isEqualTo(csrf.path("headerName").asText());
+            assertThat(login.path("security").path(0).has("csrf")).isTrue();
+            assertThat(logout.path("security").path(0).has("session")).isTrue();
+            assertThat(logout.path("security").path(0).has("csrf")).isTrue();
+            assertResponseSchema(spec, paths.path("/api/v1/session/csrf").path("get"), "headerName");
+            assertResponseSchema(spec, paths.path("/api/v1/session").path("get"), "username");
+        }
+    }
+
+    @Test void exposesTheStatesUsedByTaskDraftAndDeliveryClients() throws Exception {
+        try (var host = new Acceptance(workspace)) {
+            var spec = JSON.readTree(host.api.web("/v3/api-docs").body());
+            var paths = spec.path("paths");
+            var task = responseFields(spec, paths.path("/api/v1/tasks/{id}").path("get"));
+            assertValues(task, "type", "INDEX", "QUESTION", "MAIL", "DRAFT");
+            assertValues(task, "status", "QUEUED", "RUNNING", "DONE", "FAILED");
+            assertValues(task, "resultType", "documents", "answer", "threads", "draft");
+            var draft = responseFields(spec, paths.path("/api/v1/drafts/{id}").path("get"));
+            assertValues(draft, "status", "EDITABLE", "REVISABLE", "LOCKED", "DISCARDED");
+            var send = responseFields(spec, paths.path("/api/v1/sends/{id}").path("get"));
+            assertValues(send, "status", "QUEUED", "SENDING", "SENT", "FAILED", "VERIFY");
+            var citation = responseFields(spec, paths.path("/api/v1/citations/{id}").path("get"));
+            var document = schemaFields(spec, citation.path("document"));
+            assertValues(document, "kind", "PDF", "MARKDOWN");
+            assertValues(document, "status", "READY", "INDEXING", "UNSEARCHABLE", "FAILED", "DELETED");
+        }
+    }
+
+    private static void assertValues(JsonNode fields, String name, String... expected) {
+        assertThat(fields.path(name).path("enum")).as(name).extracting(JsonNode::asText)
+                .containsExactlyInAnyOrder(expected);
+    }
+
+    @Test void describesConflictBodiesAndRetryHeadersWithoutChangingSuccessResponses() throws Exception {
+        try (var host = new Acceptance(workspace)) {
+            var spec = JSON.readTree(host.api.web("/v3/api-docs").body());
+            var paths = spec.path("paths");
+            var save = paths.path("/api/v1/drafts/{id}").path("patch").path("responses");
+            assertThat(save.has("200")).isTrue();
+            var conflict = save.path("409").path("content").path("application/json").path("schema");
+            var errorRef = conflict.path("$ref").asText();
+            assertThat(errorRef).startsWith("#/components/schemas/");
+            var fields = spec.at(errorRef.substring(1)).path("properties");
+            assertThat(fields.has("message")).isTrue();
+            assertThat(fields.has("current")).isTrue();
+            var submit = paths.path("/api/v1/questions").path("post").path("responses");
+            for (String code : new String[]{"400", "401", "403", "409", "429"}) {
+                assertThat(submit.path(code).path("content").path("application/json").path("schema").path("$ref").asText())
+                        .as(code).isEqualTo(errorRef);
+            }
+            assertThat(submit.path("429").path("headers").has("Retry-After")).isTrue();
+            assertThat(submit.has("202")).isTrue();
+            var read = paths.path("/api/v1/tasks/{id}").path("get").path("responses");
+            assertThat(read.has("404")).isTrue();
+            assertThat(read.has("409")).isFalse();
+            assertThat(paths.path("/api/v1/documents/{id}/bookmark").path("get").path("responses").has("409")).isTrue();
+            assertThat(paths.path("/api/v1/drafts/{id}/send").path("post").path("responses").has("503")).isTrue();
+        }
+    }
+
     @Test void protectsApiDocumentationAndAllowsOnlyConfiguredCorsOrigins() throws Exception {
         try (var host = new Acceptance(workspace, Map.of("assistant.cors-origins", "https://web.example.test"))) {
             var anonymous = new Acceptance.Api(host.address(), "/api/v1");
@@ -62,10 +135,18 @@ class HardeningIT {
     }
 
     private static void assertResponseSchema(JsonNode openApi, JsonNode operation, String field) {
+        assertThat(responseFields(openApi, operation).has(field)).isTrue();
+    }
+
+    private static JsonNode responseFields(JsonNode openApi, JsonNode operation) {
         var mediaType = operation.path("responses").path("200").path("content").elements().next();
-        String schemaRef = mediaType.path("schema").path("$ref").asText();
+        return schemaFields(openApi, mediaType.path("schema"));
+    }
+
+    private static JsonNode schemaFields(JsonNode openApi, JsonNode schema) {
+        String schemaRef = schema.path("$ref").asText();
         assertThat(schemaRef).startsWith("#/components/schemas/");
-        assertThat(openApi.at(schemaRef.substring(1)).path("properties").has(field)).isTrue();
+        return openApi.at(schemaRef.substring(1)).path("properties");
     }
 
     @Test void limitsOwnerRequestsAndLoginAttemptsAcrossApiVersions() throws Exception {

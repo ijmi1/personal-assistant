@@ -30,7 +30,7 @@ public class Answers implements Jobs.Handler {
     @Override
     public Supplier<Jobs.Result> prepare(Jobs.Progress progress, String question) {
         progress.step("检索相关资料");
-        List<Retrieval.Evidence> evidence = retrieval.search(question, 5);
+        List<Retrieval.Evidence> evidence = retrieval.searchForQuestion(question, 5);
         if (evidence.isEmpty()) {
             return () -> save(progress.id(), question, List.of(), true);
         }

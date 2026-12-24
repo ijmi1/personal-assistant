@@ -3,6 +3,7 @@ package assistant.draft;
 import assistant.common.Problem;
 import assistant.common.Store;
 import assistant.mail.Threads;
+import io.swagger.v3.oas.annotations.media.Schema;
 import org.springframework.stereotype.Service;
 
 import java.time.OffsetDateTime;
@@ -89,8 +90,11 @@ public class Drafts {
                 row.evidenceGap(), threads.hasNewIncoming(row.threadId(), row.messageId()), row.updatedAt());
     }
 
-    public record View(String id, String threadId, String messageId, int revision, String status, Outbound.View content,
-                       List<String> citationIds, boolean evidenceGap, boolean newIncoming, OffsetDateTime updatedAt) {}
+    public record View(
+            String id, String threadId, String messageId, int revision,
+            @Schema(allowableValues = {"EDITABLE", "REVISABLE", "LOCKED", "DISCARDED"},
+                    description = "仅 EDITABLE 可确认。REVISABLE 需先保存新修订。") String status,
+            Outbound.View content, List<String> citationIds, boolean evidenceGap, boolean newIncoming, OffsetDateTime updatedAt) {}
     public record Row(String id, String taskId, String threadId, String messageId, int revision, String status,
                       String content, String citationIds, boolean evidenceGap, OffsetDateTime updatedAt) {}
     public record Frozen(String threadId, String messageId, Outbound content) {}

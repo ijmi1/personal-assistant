@@ -16,7 +16,8 @@ class StudyReplyE2E {
 
     @Test void replyOnPhone() throws Exception {
         try (var host = new Acceptance(workspace)) {
-            host.write("滑动窗口.md", "# Java\n\n" + Acceptance.NOTE);
+            host.write("滑动窗口.md", "# Java\n\n" + Acceptance.NOTE
+                    + "\n\n练习段落。".repeat(30) + "\n\n继续阅读的例题。" + "\n\n课后习题。".repeat(12));
             Acceptance.pdf(host.documents.resolve("练习册.pdf"), "one", "two", "needle PDF", "four",
                     "five", "six", "seven", "eight", "nine");
             host.api.done(host.api.submit("/index/sync", null));

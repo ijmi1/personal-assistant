@@ -1,0 +1,40 @@
+T01	term	P01	滑动窗口超限时为什么要循环收缩？
+T02	term	P03	二分查找重复值的左边界，相等时该向哪边找？
+T03	term	P05	广度优先搜索为什么适合无权图的最短路？
+T04	term	P08	归并排序怎样保证稳定性？
+T05	term	P11	LRU 缓存读命中会不会刷新淘汰次序？
+T06	term	P15	迪杰斯特拉算法能直接处理负权边吗？
+T07	term	P19	平衡二叉树 AVL 的高度差上限是多少？
+T08	term	P23	事务的原子性如何避免转账只扣款没入账？
+I01	identifier	P04	ConcurrentHashMap.putIfAbsent 能解决什么竞争？
+I02	identifier	P07	ThreadLocal.remove 应该放在哪里？
+I03	identifier	P10	CompletableFuture.allOf 会返回每项的结果吗？
+I04	identifier	P13	ArrayDeque.pollFirst 在空队列上会怎样？
+I05	identifier	P17	PreparedStatement 如何绑定值？
+I06	identifier	P21	StringBuilder.append 为什么适合循环？
+I07	identifier	P25	EXPLAIN ANALYZE 会真的执行查询吗？
+I08	identifier	P27	git revert 会改写之前的历史吗？
+R01	paraphrase	P01	新加一个数以后不符合条件，左边只去掉一个就够了吗？
+R02	paraphrase	P03	排好序的一串数字里有好几个相同的，折半时碰巧猜对了，如何继续找最靠前的那个？
+R03	paraphrase	P05	每条路走起来一样远，我想在地图上经过最少的路口，应该一圈圈探索还是先走到底？
+R04	paraphrase	P08	两摞排过序的成绩单要合在一起，同分的同学想维持原先次序，应该优先拿哪一摞？
+R05	paraphrase	P11	空间只够存三条记录，按最近使用时间挑牺牲者时，刚刚查过的那条还算很久没用吗？
+R06	paraphrase	P15	在带权图里每轮挑距离最近的点并定稿，路费可以为负时这样还可靠吗？
+R07	paraphrase	P19	一棵靠旋转维持平衡的搜索树，某个结点两边允许相差几层？
+R08	paraphrase	P23	甲的余额少了但乙没有收到钱，怎样让数据库里的这两笔操作同生共死？
+R09	paraphrase	P04	几个工作线程同时抢着登记同一个新键，怎样保证只有第一个人的值被写进去？
+R10	paraphrase	P07	上个请求的用户身份串到了下一个请求里，复用线程时收尾要做什么？
+R11	paraphrase	P10	有一批异步工作，我要等到最后一个也结束才继续，用哪个组合方法？
+R12	paraphrase	P13	双端容器里我想从头部取出并移走一项，没有东西就给个空值，用哪个方法？
+R13	paraphrase	P17	不把用户填写的值直接拼进数据库语句，怎样先留好位置再填？
+R14	paraphrase	P21	只有一个线程往长文本末尾不断追加内容，怎样避免每轮都新建不可变对象？
+R15	paraphrase	P25	我想把数据库优化器预计处理的记录条数和运行时实际条数放在一起看，用什么命令？
+R16	paraphrase	P27	同事已经拉走了我的错误改动，想新增一条反向记录来撤销它而不重写过去，该怎么做？
+N01	absent	-	火星有几颗天然卫星？
+N02	absent	-	维生素C的化学式是什么？
+N03	absent	-	谁写了红楼梦？
+N04	absent	-	钢琴的延音踏板起什么作用？
+N05	near_miss	-	滑动窗口在 TCP 中如何根据接收端通告调整大小？
+N06	near_miss	-	Java 线程池的默认空闲回收时间是多少秒？
+N07	near_miss	-	PostgreSQL 默认事务隔离级别是什么？
+N08	near_miss	-	git revert 发生冲突后继续操作的完整命令是什么？

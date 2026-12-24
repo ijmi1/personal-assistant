@@ -30,6 +30,7 @@ public class DeliveryWorker {
     public static final TaskDescriptor<TaskTracing.Link> TASK = TaskDescriptor.of("assistant-send", TaskTracing.Link.class);
     private static final Logger AUDIT = LoggerFactory.getLogger("assistant.audit");
     private static final String UNKNOWN = "发送结果待核对，已暂停重发";
+    private static final String PARTIAL = "邮件服务器已接受部分收件人，已暂停重发。请向邮件服务商逐个核对，系统不会自动确认。";
     private final Store db;
     private final JavaMailSender smtp;
     private final Drafts drafts;
@@ -78,8 +79,9 @@ public class DeliveryWorker {
             if (outcome == Outcome.REJECTED) {
                 failed(row, "邮件服务器拒绝接收，请检查收件地址和邮箱配置");
             } else {
+                boolean partial = outcome == Outcome.PARTIAL;
                 if (db.update("update sends set status='VERIFY',error=?,partial=?,updated_at=now() where id=? and status in ('SENDING','VERIFY')",
-                        UNKNOWN, outcome == Outcome.PARTIAL, row.id()) == 1) {
+                        partial ? PARTIAL : UNKNOWN, partial, row.id()) == 1) {
                     audit(id, "VERIFY");
                 }
             }
@@ -124,7 +126,7 @@ public class DeliveryWorker {
 
     private void complete(Row row, SendDraft.Envelope envelope) {
         boolean updated = db.tx(() -> {
-            if (db.update("update sends set status='SENT',error=null,updated_at=now() where id=? and status in ('SENDING','VERIFY')",
+            if (db.update("update sends set status='SENT',error=null,updated_at=now() where id=? and status in ('SENDING','VERIFY') and not partial",
                     row.id()) == 1) {
                 threads.recordOutgoing(envelope.threadId(), row.messageId(), envelope.from(), envelope.content().subject(), envelope.content().body());
                 return true;

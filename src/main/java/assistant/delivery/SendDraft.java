@@ -7,6 +7,7 @@ import assistant.draft.Outbound;
 import assistant.mail.Threads;
 import assistant.task.TaskTracing;
 import com.github.kagkarlsson.scheduler.SchedulerClient;
+import io.swagger.v3.oas.annotations.media.Schema;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -85,6 +86,10 @@ public class SendDraft {
                 : db.list(View.class, select + " where draft_id=? order by updated_at desc", draftId);
     }
 
-    public record View(String id, String draftId, int revision, String status, String error, OffsetDateTime updatedAt) {}
+    public record View(
+            String id, String draftId, int revision,
+            @Schema(allowableValues = {"QUEUED", "SENDING", "SENT", "FAILED", "VERIFY"},
+                    description = "VERIFY 表示发送结果不明，暂停重发。部分收件人已接受时需人工核对。") String status,
+            String error, OffsetDateTime updatedAt) {}
     public record Envelope(String threadId, String from, Outbound content) {}
 }

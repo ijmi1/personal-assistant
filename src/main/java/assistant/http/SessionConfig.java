@@ -126,13 +126,16 @@ class SessionRoutes {
     @GetMapping("/csrf")
     @Operation(summary = "获取 CSRF 令牌",
             description = "响应包含 token 和 headerName。登录前及登录成功后各获取一次。")
-    Map<String, String> csrf(@Parameter(hidden = true) CsrfToken token) {
-        return Map.of("token", token.getToken(), "headerName", token.getHeaderName());
+    CsrfView csrf(@Parameter(hidden = true) CsrfToken token) {
+        return new CsrfView(token.getToken(), token.getHeaderName());
     }
 
     @GetMapping
     @Operation(summary = "查看当前登录用户", description = "返回已登录用户的用户名。")
-    Map<String, String> session(@Parameter(hidden = true) Principal owner) {
-        return Map.of("username", owner.getName());
+    SessionView session(@Parameter(hidden = true) Principal owner) {
+        return new SessionView(owner.getName());
     }
+
+    record CsrfView(String token, String headerName) {}
+    record SessionView(String username) {}
 }

@@ -1,14 +1,18 @@
 package assistant.acceptance;
 
+import assistant.task.Jobs;
+import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.junit.jupiter.api.io.TempDir;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import static assistant.acceptance.Acceptance.NOTE;
 import static assistant.acceptance.Acceptance.id;
@@ -18,6 +22,93 @@ import static org.assertj.core.api.Assertions.assertThat;
 @EnabledIfEnvironmentVariable(named = "ASSISTANT_TEST_DB_URL", matches = ".+")
 class KnowledgeIT {
     @TempDir Path workspace;
+
+    private enum Change { EDIT, DELETE, EDIT_THEN_REVERT }
+
+    @Test void lateIndexCannotReplaceANewerVersion() throws Exception {
+        lateIndex(Change.EDIT);
+    }
+
+    @Test void lateIndexCannotRestoreADeletedFile() throws Exception {
+        lateIndex(Change.DELETE);
+    }
+
+    @Test void latePublicationCannotRollBackTheIndexedVersionWhenOriginalBytesReturn() throws Exception {
+        lateIndex(Change.EDIT_THEN_REVERT);
+    }
+
+    private void lateIndex(Change change) throws Exception {
+        try (var host = new Acceptance(workspace)) {
+            var api = host.api;
+            String legacy = "LegacyCounter contains the old definition.";
+            String fresh = "FreshCounter contains the new definition.";
+            host.write("counter.md", legacy);
+            var embeddingStarted = new CountDownLatch(1);
+            var release = new CountDownLatch(1);
+            host.model().beforeNextEmbedding.set(() -> {
+                embeddingStarted.countDown();
+                try {
+                    if (!release.await(45, TimeUnit.SECONDS)) throw new IllegalStateException("Old index timed out");
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    throw new IllegalStateException(interrupted);
+                }
+            });
+            String old, newer;
+            JsonNode published;
+            try {
+                old = api.submit("/index/sync", null);
+                assertThat(embeddingStarted.await(15, TimeUnit.SECONDS)).as("old scan reached embedding").isTrue();
+                assertThat(api.submit("/index/sync", null)).as("ordinary HTTP requests coalesce").isEqualTo(old);
+                if (change == Change.DELETE) {
+                    Files.delete(host.documents.resolve("counter.md"));
+                } else {
+                    host.write("counter.md", fresh);
+                }
+                // Only the fixture submits an unscoped job. Both runs use the real scheduler and indexer.
+                newer = host.jobs().submit(new Jobs.JobSpec("INDEX", "documents", null), "independent-index").taskId();
+                assertThat(newer).isNotEqualTo(old);
+                api.done(newer);
+                published = api.get("/documents");
+                if (change == Change.DELETE) {
+                    assertThat(published).isEmpty();
+                } else {
+                    assertThat(published).hasSize(1);
+                    assertThat(state(published.get(0))).isEqualTo("READY");
+                }
+                assertThat(state(api.get("/tasks/" + old))).isEqualTo("RUNNING");
+                // With A back on disk, re-reading the file alone cannot protect the already published B.
+                if (change == Change.EDIT_THEN_REVERT) host.write("counter.md", legacy);
+            } finally {
+                release.countDown();
+            }
+            var late = api.waitFor("/tasks/" + old, task -> !state(task).equals("RUNNING"));
+            if (change == Change.EDIT_THEN_REVERT) {
+                assertThat(state(late)).isEqualTo("DONE");
+            } else {
+                assertThat(state(late)).isEqualTo("FAILED");
+                assertThat(late.path("error").asText()).contains("部分资料索引未完成");
+            }
+            assertThat(state(api.get("/tasks/" + newer))).isEqualTo("DONE");
+            assertThat(api.get("/documents")).isEqualTo(published);
+            assertThat(host.retrieval().search("LegacyCounter", 5)).isEmpty();
+            var obsoleteAnswer = api.answer("LegacyCounter");
+            assertThat(obsoleteAnswer.path("gap").asBoolean()).isTrue();
+            assertThat(obsoleteAnswer.path("claims")).isEmpty();
+            if (change != Change.DELETE) {
+                assertThat(host.retrieval().search("FreshCounter", 5)).singleElement()
+                        .satisfies(hit -> assertThat(hit.excerpt()).isEqualTo(fresh));
+                // Match the published version again for citation resolution, without another scan.
+                if (change == Change.EDIT_THEN_REVERT) host.write("counter.md", fresh);
+                var answer = api.answer("FreshCounter");
+                var ref = answer.path("claims").path(0).path("citationIds").path(0).asText();
+                var source = api.get("/citations/" + ref);
+                assertThat(source.path("excerpt").asText()).isEqualTo(fresh);
+                assertThat(source.path("anchor").path("paragraph").asInt()).isEqualTo(1);
+                assertThat(source.path("document")).isEqualTo(published.get(0));
+            }
+        }
+    }
 
     @Test void syncChanges() throws Exception {
         try (var host = new Acceptance(workspace)) {

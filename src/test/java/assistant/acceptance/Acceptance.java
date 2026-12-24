@@ -2,12 +2,15 @@ package assistant.acceptance;
 
 import assistant.Assistant;
 import assistant.model.Intelligence;
+import assistant.task.Jobs;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.icegreen.greenmail.util.GreenMail;
 import com.icegreen.greenmail.util.ServerSetup;
 import jakarta.mail.Address;
 import jakarta.mail.Message;
+import jakarta.mail.MessagingException;
+import jakarta.mail.SendFailedException;
 import jakarta.mail.Session;
 import jakarta.mail.Transport;
 import jakarta.mail.internet.InternetAddress;
@@ -17,6 +20,7 @@ import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
+import org.eclipse.angus.mail.smtp.SMTPSendFailedException;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.boot.web.server.servlet.context.ServletWebServerApplicationContext;
 import org.springframework.context.annotation.Bean;
@@ -44,7 +48,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Properties;
 import java.util.UUID;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Predicate;
@@ -141,6 +144,7 @@ final class Acceptance implements AutoCloseable {
     TestSender sender() { return context.getBean(TestSender.class); }
     FakeModel model() { return context.getBean(FakeModel.class); }
     assistant.knowledge.Retrieval retrieval() { return context.getBean(assistant.knowledge.Retrieval.class); }
+    Jobs jobs() { return context.getBean(Jobs.class); }
     void stopWorker() { context.getBean(com.github.kagkarlsson.scheduler.Scheduler.class).stop(); }
 
     Api signIn() throws Exception {
@@ -299,7 +303,8 @@ final class Acceptance implements AutoCloseable {
     }
 
     static class TestSender extends JavaMailSenderImpl {
-        final AtomicBoolean loseReceipt = new AtomicBoolean();
+        enum Outcome { ACCEPT, LOSE_RECEIPT, PARTIAL, REJECT }
+        final AtomicReference<Outcome> next = new AtomicReference<>(Outcome.ACCEPT);
 
         TestSender(int port) {
             setHost("127.0.0.1");
@@ -307,8 +312,27 @@ final class Acceptance implements AutoCloseable {
         }
 
         @Override public void send(MimeMessage... messages) {
+            var outcome = next.getAndSet(Outcome.ACCEPT);
+            if (outcome == Outcome.REJECT) {
+                throw new MailSendException(Map.of(messages[0],
+                        new SMTPSendFailedException("DATA", 550, "rejected", null, null, null, null)));
+            }
+            if (outcome == Outcome.PARTIAL) {
+                try {
+                    var message = messages[0];
+                    var recipients = message.getRecipients(Message.RecipientType.TO);
+                    Address[] accepted = {recipients[0]};
+                    Address[] rejected = {recipients[1]};
+                    message.setRecipients(Message.RecipientType.TO, accepted);
+                    super.send(message);
+                    throw new MailSendException(Map.of(message,
+                            new SendFailedException("partial", null, accepted, null, rejected)));
+                } catch (MessagingException e) {
+                    throw new AssertionError(e);
+                }
+            }
             super.send(messages);
-            if (loseReceipt.getAndSet(false)) {
+            if (outcome == Outcome.LOSE_RECEIPT) {
                 throw new MailSendException("fixture: delivery accepted, receipt lost");
             }
         }
@@ -317,11 +341,24 @@ final class Acceptance implements AutoCloseable {
     static class FakeModel implements Intelligence {
         final AtomicReference<Runnable> beforeNextEmbedding = new AtomicReference<>();
         final AtomicInteger embeddingCalls = new AtomicInteger();
+        private volatile Map<String, float[]> replay;
+
+        void replayEmbeddings(Map<String, float[]> vectors) {
+            replay = Map.copyOf(vectors);
+        }
 
         @Override public List<float[]> embed(List<String> texts) {
             embeddingCalls.incrementAndGet();
             Runnable change = beforeNextEmbedding.getAndSet(null);
             if (change != null) change.run();
+            var vectors = replay;
+            if (vectors != null) {
+                return texts.stream().map(text -> {
+                    var vector = vectors.get(text);
+                    if (vector == null) throw new IllegalStateException("No recorded embedding for " + text);
+                    return vector;
+                }).toList();
+            }
             return texts.stream().map(text -> {
                 String lower = text.toLowerCase(Locale.ROOT);
                 if (lower.matches("(?s).*(窗口|while|反复缩小|sliding).*")) return new float[]{1, 0, 0, 0, 0};

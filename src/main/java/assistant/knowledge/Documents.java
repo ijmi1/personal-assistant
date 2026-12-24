@@ -2,6 +2,7 @@ package assistant.knowledge;
 
 import assistant.common.Problem;
 import assistant.common.Store;
+import io.swagger.v3.oas.annotations.media.Schema;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
@@ -69,6 +70,11 @@ public class Documents {
             return new View(id, Path.of(path).getFileName().toString(), kind, version, status, reason, updatedAt);
         }
     }
-    public record View(String id, String name, String kind, String version, String status, String reason,
-                       OffsetDateTime updatedAt) {}
+    public record View(
+            String id, String name,
+            @Schema(allowableValues = {"PDF", "MARKDOWN"}) String kind,
+            String version,
+            @Schema(allowableValues = {"READY", "INDEXING", "UNSEARCHABLE", "FAILED", "DELETED"},
+                    description = "DELETED 仅可能出现在旧引用中") String status,
+            String reason, OffsetDateTime updatedAt) {}
 }

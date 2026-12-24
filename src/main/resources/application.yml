@@ -89,6 +89,7 @@ assistant:
     anonymous-per-minute: ${ASSISTANT_API_ANONYMOUS_PER_MINUTE:120}
     login-per-minute: ${ASSISTANT_LOGIN_PER_MINUTE:10}
   retrieval:
+    question-ranking: ${ASSISTANT_QUESTION_RANKING:auto}
     cache-entries: ${ASSISTANT_EMBED_CACHE_ENTRIES:512}
     cache-ttl: ${ASSISTANT_EMBED_CACHE_TTL:10m}
   documents: ${ASSISTANT_DOCUMENTS:}
